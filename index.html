@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Service Manager</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <h2>DANH SÁCH SERVICE</h2>
+
+        <!-- Thanh tìm kiếm + Lọc -->
+        <div class="filter-bar">
+          <input
+            type="text"
+            id="search-box"
+            placeholder="Tìm kiếm service..."
+          />
+          <label class="toggle">
+            <input type="checkbox" id="show-running" />
+            <span class="slider"></span>
+            <span class="label-text">Chỉ hiển thị đang chạy</span>
+          </label>
+        </div>
+
+        <!-- Bảng danh sách -->
+        <table class="service-table">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>Name</th>
+              <th>ID</th>
+              <th>IP Address</th>
+              <th>Port</th>
+              <th>Uptime</th>
+            </tr>
+          </thead>
+          <tbody id="service-list">
+            <tr>
+              <td colspan="6">Đang tải danh sách service...</td>
+            </tr>
+          </tbody>
+        </table>
+      </aside>
+
+      <!-- Main Content -->
+      <main class="main-content">
+        <section class="editor" id="editor">
+          <h2>QUẢN LÝ SERVICE</h2>
+
+          <!--Thông tin chi tiết service -->
+          <section id="service-details" class="service-details">
+            <p>Chọn một service bên trái để xem chi tiết...</p>
+          </section>
+        </section>
+
+        <!-- Thanh kéo -->
+        <div class="resizer" id="resizer"></div>
+        <!-- Log Panel -->
+        <section class="log-panel" id="log-panel">
+          <!-- Tabs -->
+          <div class="terminal-tabs">
+            <div class="terminal-tab active" data-tab="console">CONSOLE</div>
+            <div class="terminal-tab" data-tab="system">SYSTEM</div>
+            <div class="terminal-tab" data-tab="error">ERROR</div>
+          </div>
+
+          <!-- Nội dung từng tab -->
+          <div class="terminal-content active" id="console-tab">
+            <pre>PS E:\service terminal> Console log output...</pre>
+          </div>
+          <div class="terminal-content" id="error-tab">
+            <pre>PS E:\service terminal> Error log output...</pre>
+          </div>
+          <div class="terminal-content" id="system-tab">
+            <pre>PS E:\service terminal> System log output...</pre>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

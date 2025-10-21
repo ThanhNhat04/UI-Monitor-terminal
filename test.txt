@@ -1,0 +1,315 @@
+async function loadServices() {
+  try {
+    const response = await fetch(
+      "http://113.161.151.124:8180/manager/services"
+    );
+    if (!response.ok) throw new Error("Không thể tải danh sách service");
+    const services = await response.json();
+
+    const tableBody = document.getElementById("service-list");
+    tableBody.innerHTML = ""; 
+
+    services.forEach((service) => {
+      const row = document.createElement("tr");
+
+      row.innerHTML = `
+        <td>
+        <span class="status-dot ${service.is_running ? "running" : "stopped"}">
+        </span>
+        </td>
+        <td title="${service.name}">${truncate(service.name, 20)}</td>
+        <td title="${service.id || "-"}">${truncate(
+        service.id || "-",
+        20
+      )}</td>
+        <td>${service.execute_directory || "-"}</td>
+        <td>-</td>
+        <td>${service.is_running ? "Running" : "Stopped"}</td>
+      `;
+
+      // Khi click vào 1 service -> hiển thị thông tin chi tiết bên phải
+      row.addEventListener("click", () => showServiceDetails(service));
+
+      tableBody.appendChild(row);
+    });
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+// Hàm rút gọn text nếu quá dài
+function truncate(str, max) {
+  return str.length > max ? str.slice(0, max) + "..." : str;
+}
+
+// Hiển thị thông tin chi tiết của service (phần trên bên phải)
+async function showServiceDetails(service) {
+  const detailsPanel = document.getElementById("service-details");
+
+  // Gọi metrics API
+  let metrics = { cpu_percent: 0, ram_usage: 0, uptime: 0 };
+  try {
+    const res = await fetch("http://113.161.151.124:8180/manager/metrics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ service_id: service.id }),
+    });
+    if (res.ok) metrics = await res.json();
+  } catch (err) {
+    console.warn("Không thể tải metrics:", err);
+  }
+
+  detailsPanel.innerHTML = `
+
+    <!-- BỐ CỤC MỚI -->
+    <div class="service-info-layout">
+        <div class="info-card">
+          <h3>Thông tin Service</h3>
+          <p><b>ID:</b> ${service.id}</p>
+          <p><b>Tên:</b> ${service.name}</p>
+          <p><b>Trạng thái:</b> ${
+            service.is_running ? "Đang chạy 🟢" : "Đã dừng 🔴"
+          }</p>
+        </div>
+
+        <div class="info-card">
+          <h3>Thông tin Mạng</h3>
+          <p><b>IP:</b> 192.168.1.1</p>
+          <p><b>Port:</b> 8080</p>
+        </div>
+
+        <div class="info-card">
+          <h3>Thông số Hệ thống</h3>
+          <p><b>CPU:</b> ${metrics.cpu_percent}%</p>
+          <p><b>RAM:</b> ${metrics.ram_usage} MB</p>
+          <p><b>Uptime:</b> ${metrics.uptime}</p>
+        </div>
+    </div>
+
+    <div class="service-detail-box">
+      <div class="top-row">
+        <div class="box name">
+          <label>Name</label>
+          <div>${service.cmd?.name || " "}</div>
+        </div>
+        <div class="box args">
+          <label>Args</label>
+          <div>${service.cmd?.args?.join(" ") || "-"}</div>
+        </div>
+      </div>
+
+      <div class="bottom-row">
+        <label>Execute Directory</label>
+        <div>${service.execute_directory || "-"}</div>
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button class="run">Run</button>
+      <button class="stop">Stop</button>
+      <button class="logs">Edit</button>
+      <button class="console">Delete</button>
+    </div>
+  `;
+}
+
+// Tải dữ liệu ngay khi mở trang
+window.addEventListener("DOMContentLoaded", loadServices);
+
+document.getElementById("delete-service").onclick = async () => {
+  const id = document.getElementById("service-id").value;
+  if (!id) return alert("Chọn service để xóa!");
+  await fetch(`${API_BASE}/service/${id}`, { method: "DELETE" });
+  log(`🗑️ Đã xóa service ID: ${id}`);
+  loadServices();
+};
+
+// Hiển thị thông tin chi tiết của service (phần trên bên phải)
+async function showServiceDetails(service) {
+  const detailsPanel = document.getElementById("service-details");
+
+  // Gọi metrics API
+  let metrics = { cpu_percent: 0, ram_usage: 0, uptime: 0 };
+  try {
+    const res = await fetch("http://113.161.151.124:8180/manager/metrics", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ service_id: service.id }),
+    });
+    if (res.ok) metrics = await res.json();
+  } catch (err) {
+    console.warn("Không thể tải metrics:", err);
+  }
+
+  detailsPanel.innerHTML = `
+    <!-- BỐ CỤC MỚI -->
+    <div class="service-info-layout">
+        <div class="info-card">
+          <h3>Thông tin Service</h3>
+          <p><b>ID:</b> ${service.id}</p>
+          <p><b>Tên:</b> ${service.name}</p>
+          <p><b>Trạng thái:</b> ${
+            service.is_running ? "Đang chạy 🟢" : "Đã dừng 🔴"
+          }</p>
+        </div>
+
+        <div class="info-card">
+          <h3>Thông tin Mạng</h3>
+          <p><b>IP:</b> 192.168.1.1</p>
+          <p><b>Port:</b> 8080</p>
+        </div>
+
+        <div class="info-card">
+          <h3>Thông số Hệ thống</h3>
+          <p><b>CPU:</b> ${metrics.cpu_percent}%</p>
+          <p><b>RAM:</b> ${metrics.ram_usage} MB</p>
+          <p><b>Uptime:</b> ${metrics.uptime}</p>
+        </div>
+    </div>
+
+    <div class="service-detail-box">
+      <div class="top-row">
+        <div class="box name">
+          <label>Name</label>
+          <div>${service.cmd?.name || " "}</div>
+        </div>
+        <div class="box args">
+          <label>Args</label>
+          <div>${service.cmd?.args?.join(" ") || "-"}</div>
+        </div>
+      </div>
+
+      <div class="bottom-row">
+        <label>Execute Directory</label>
+        <div>${service.execute_directory || "-"}</div>
+      </div>
+    </div>
+
+    <div class="action-buttons">
+      <button class="run">Run</button>
+      <button class="stop">Stop</button>
+      <button class="logs">Edit</button>
+      <button class="console">Delete</button>
+    </div>
+  `;
+
+  // ======================
+  // 🎯 Gắn sự kiện cho nút Start / Stop
+  // ======================
+  const btnRun = detailsPanel.querySelector(".run");
+  const btnStop = detailsPanel.querySelector(".stop");
+
+  btnRun.addEventListener("click", async () => {
+    try {
+      const res = await fetch("http://113.161.151.124:8180/manager/start", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ service_id: service.id }),
+      });
+
+      if (!res.ok) throw new Error("Lỗi khi khởi động service");
+      alert("✅ Service đã được khởi động!");
+      loadServices(); // reload danh sách
+      showServiceDetails(service); // cập nhật lại panel
+    } catch (err) {
+      console.error(err);
+      alert("❌ Không thể start service.");
+    }
+  });
+
+  btnStop.addEventListener("click", async () => {
+    try {
+      const res = await fetch("http://113.161.151.124:8180/manager/stop", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ service_id: service.id }),
+      });
+
+      if (!res.ok) throw new Error("Lỗi khi dừng service");
+      alert("🛑 Service đã được dừng!");
+      loadServices(); // reload danh sách
+      showServiceDetails(service); // cập nhật lại panel
+    } catch (err) {
+      console.error(err);
+      alert("❌ Không thể stop service.");
+    }
+  });
+}
+
+
+// === Chuyển tab log ===
+const tabs = document.querySelectorAll(".log-tab");
+const contents = document.querySelectorAll(".log-content");
+
+tabs.forEach((tab) => {
+  tab.addEventListener("click", () => {
+    tabs.forEach((t) => t.classList.remove("active"));
+    contents.forEach((c) => c.classList.remove("active"));
+
+    tab.classList.add("active");
+    const id = `${tab.dataset.tab}-tab`;
+    document.getElementById(id).classList.add("active");
+  });
+});
+
+// /* Cho phép kéo log-panel lên/xuống */
+// const resizer = document.getElementById("resizer");
+// const editor = document.getElementById("editor");
+
+// let isDragging = false;
+// let targetHeight = null;
+
+// resizer.addEventListener("mousedown", () => {
+//   isDragging = true;
+//   document.body.style.cursor = "row-resize";
+//   document.body.style.userSelect = "none";
+// });
+
+// window.addEventListener("mousemove", (e) => {
+//   if (!isDragging) return;
+
+//   const containerRect = editor.parentElement.getBoundingClientRect();
+//   const offsetY = e.clientY - containerRect.top;
+//   const newHeight = Math.min(
+//     Math.max(offsetY, 300),
+//     containerRect.height - 150
+//   );
+//   targetHeight = newHeight;
+// });
+
+// window.addEventListener("mouseup", () => {
+//   isDragging = false;
+//   document.body.style.cursor = "default";
+//   document.body.style.userSelect = "auto";
+// });
+
+// /* requestAnimationFrame update để mượt */
+// function animateResize() {
+//   if (targetHeight !== null && isDragging) {
+//     editor.style.height = `${targetHeight}px`;
+//   }
+//   requestAnimationFrame(animateResize);
+// }
+// animateResize();
+
+// document.querySelectorAll("#service-list tr").forEach((row) => {
+//   row.addEventListener("click", () => {
+//     const name = row.children[1].textContent;
+//     const id = row.children[2].textContent;
+//     const ip = row.children[3].textContent;
+//     const port = row.children[4].textContent;
+//     const uptime = row.children[5].textContent;
+
+//     document.getElementById("detail-id").textContent = id;
+//     document.getElementById("detail-command").textContent =
+//       "apache2-foreground";
+//     document.getElementById("detail-hostname").textContent = name;
+//     document.getElementById("detail-domain").textContent = "N/A";
+
+//     document.getElementById("detail-name").textContent = name;
+//     document.getElementById("detail-host").textContent = ip;
+//     document.getElementById("detail-cpus").textContent = "2";
+//     document.getElementById("detail-memory").textContent = "1,999 MB";
+//   });
+// });
+
